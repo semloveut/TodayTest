@@ -35,3 +35,40 @@
 | 참고 | `D:\AI_Agent_code\lab\module\app\harness\CONTRACT-3.md:23-29` | 「문제 기록 · 재현」 표의 「화면 결과」 · 「규칙과 같나」 칸과 「규칙과 다른 경우」가 비어 있습니다. 코드 동작에는 영향이 없습니다. | 기록을 남기려면 before 측정 결과로 채웁니다. 이 절은 베이스라인 뒤에도 고칠 수 있습니다. |
 
 검사를 실행하면서 `D:\AI_Agent_code\lab\module\app\harness\results\3\measure-after.json`이 같은 코드 상태의 새 결과로 덮어써졌습니다(git이 추적하지 않는 파일). 그 밖의 파일은 직접 고치지 않았고 커밋 · 태그도 하지 않았습니다. 리뷰 저장(`notes\review-3.md`)은 부른 쪽에서 하면 됩니다.
+
+---
+
+## 두 번째 리뷰 (`code-review`, `fixed-2...fb01a44`)
+
+**결론: 두 축 모두 필수 수정 0건입니다. `fixed-2...HEAD`(fb01a44)의 코드 두 줄은 RP1 · RP6과 제약 1~3에 맞습니다.**
+
+### Standards
+
+**필수 수정**: 없음
+
+- `reservations/views.py:51,66`은 원인에 직접 관련된 코드만 일반적인 코드로 고쳤습니다. 테스트 값에 맞춘 분기나 상수가 없습니다(CLAUDE.md 「원인에 직접 관련된 코드만, 어떤 입력에도 맞는 일반적인 코드로」).
+- 앱 코드 변경은 「수정 파일」인 `reservations/views.py`뿐입니다.
+
+**참고**
+- smell(판단 사항, "possible Duplicated Code"): 「서울 날짜로 예약 합계」를 `views.py:66`(`pickup_at__date`)과 `status.py:25`(`timezone.localtime(...).date()`)가 각각 구현합니다. 지금은 `TIME_ZONE="Asia/Seoul"`(`bakery/settings.py:59`)이라 결과가 같습니다. 합치면 수정 범위가 넓어지므로 지금 고칠 것은 아닙니다.
+- `notes/FEATURE_MAP.md:32-33`: 문제 3 커밋에 문제 2 행(F-PRICING-006 · 007)의 `discount_rate` 보강이 들어 있습니다. 매핑 유지 규칙에 어긋나지 않으며, 커밋 이력이 섞인 정도입니다. 누가 적었는지는 확인하지 못했습니다.
+
+### Spec
+
+**필수 수정**: 없음
+
+- RP1 「휴무 요일(0 = 월요일 … 6 = 일요일)」: `views.py:51`의 `pickup_date.weekday()`가 같은 번호 체계입니다.
+- RP6 「픽업 시각이 달라도 같은 날이면 더한다」: `views.py:66`의 `pickup_at__date=pickup_date`가 맞습니다. 서울 08:00(UTC 전날) 경우도 C2 테스트가 통과합니다.
+- 제약 1~3: `elif` 순서, 안내 문구, 설정 숫자, 저장 · 알림 흐름이 그대로입니다.
+- 요청하지 않은 동작 추가(scope creep)는 없습니다.
+- `manage.py test reservations`는 `Ran 15 tests ... OK`입니다. `baseline-3` 뒤 테스트 · 검증 도구 변경은 `git diff baseline-3 --stat`에 없습니다. `check.py`는 실행하지 않았습니다.
+
+**참고** (모두 이번 diff가 만든 것은 아닙니다)
+- `harness/CONTRACT-3.md` 「문제 기록」의 「재현」 표가 결과 칸과 「규칙과 다른 경우」까지 비어 있습니다. 표 제목은 「1단계에 Claude가 재서 채운다」입니다.
+- `notes/keep-3.md`에는 F-PICKUP-001~003만 있습니다. CONTRACT-3 「영향 범위」는 「영향을 받는 기능이 내 체크리스트에 없으면 ★ 줄로 더한다」고 합니다. RP6 · PRIO · STAT 등이 빠져 있으며, 테스트는 있습니다.
+- (추측) `views.py:65-78`은 합계 확인과 저장 사이에 잠금이 없어, 동시에 요청하면 하루 한도를 넘길 수 있습니다. 명세에 동시성 요구는 없고 실행으로 확인하지 않았습니다.
+- 이미 저장된 규칙 위반 예약(한도 초과 · 휴무일)은 이 수정으로 바뀌지 않습니다. 명세도 정리를 요구하지 않습니다.
+
+**축별 요약**: Standards는 필수 0건 · 참고 2건(가장 큰 것은 날짜 합계 로직 중복)입니다. Spec은 필수 0건 · 참고 4건(가장 큰 것은 비어 있는 「재현」 표)입니다.
+
+기존 `notes/review-*.md` 내용은 읽지 않았고, 파일은 고치지 않았습니다.

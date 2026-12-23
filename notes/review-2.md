@@ -24,3 +24,35 @@
 |---|---|---|---|
 | 참고 | `D:\AI_Agent_code\lab\module\app\catalog\shop_views.py:63-66, 85-88` | 장바구니와 주문은 `tier == "gold"`일 때만 할인합니다. 상세와 목록은 `tier != "basic"`이면 회원가를 보입니다. 지금은 등급이 둘뿐이라 결과가 같습니다. 셋째 등급이 생기면 화면마다 금액이 달라집니다. 수정 전부터 있던 구조입니다. | 등급을 추가할 때 판단 기준을 하나로 맞춥니다. 지금은 고치지 않아도 됩니다. |
 | 참고 | `D:\AI_Agent_code\lab\module\app\harness\CONTRACT-2.md:213-221` | 「문제 기록」의 재현 표가 비어 있습니다. 코드 결함은 아닙니다. 고치기 전 값은 `harness/results/2/measure-before.json`에 남아 있습니다. | 기록을 남기려면 그 값을 표에 옮깁니다. |
+
+---
+
+## 두 번째 리뷰 (`code-review`, `baseline-2...fixed-2`)
+
+**결론: 문제 2(`baseline-2...fixed-2`, 커밋 c0017af)는 Standards와 Spec 모두 필수 수정 0건입니다.**
+
+### Standards
+**필수 수정:** 없음
+
+**참고** (smell은 판단 사항이며 위반이 아님)
+1. `catalog/shop_views.py:63-66`, `85-88`: Duplicated Code 가능성. 장바구니와 주문에 `if tier == "gold": member_price(...) else: product.price`가 똑같이 반복됩니다. 단가 함수 하나로 모을 수 있습니다.
+2. `catalog/shop_views.py:18`(`tier != "basic"`)과 `:63`, `:85`(`tier == "gold"`): Repeated Switches 가능성. 등급 판단 기준이 둘입니다. 지금은 등급이 일반과 골드뿐이라 결과가 같습니다(`rules-2.md`: "회원 등급은 일반 · 골드 둘이다"). 셋째 등급이 생기면 화면마다 금액이 달라집니다. 분기 구조는 수정 전부터 있었습니다.
+
+`docs/`, `harness/`, 테스트 폴더는 `baseline-2`와 `fixed-2` 사이에 차이가 없습니다. 바뀐 앱 파일 3개는 CONTRACT-2 「수정 파일」과 일치합니다.
+
+### Spec
+**필수 수정:** 없음
+
+코드에서 확인한 내용입니다.
+- **P1:** 장바구니와 주문의 일반 등급은 정가를 그대로 씁니다. 상세는 `show_member_price`가 거짓이면 회원가를 숨깁니다.
+- **P2:** 목록(`product_list.html:22`), 상세(`shop_views.py:17`), 장바구니(`:64`), 주문(`:86`)이 같은 `member_price`를 씁니다. 계산은 `member.py:23-24`의 10원 미만 버림입니다.
+- **P3:** 줄 금액은 단가 × 수량이고 합계는 줄 금액의 합입니다.
+- **P4:** 배너(`header_extra.html:11`)가 `discount_rate`를 씁니다.
+- **제약 1·2:** 설정은 `member.py:17` 한 곳에서만 읽습니다. 앱 코드 검색에서 할인율 숫자·문구 하드코딩은 찾지 못했습니다.
+- **제약 3·4:** `bakery/settings.py:69`의 골드 10%는 그대로이고, 표시 형식과 화면 구성도 바뀌지 않았습니다.
+- **범위 초과:** 요청하지 않은 동작 변경은 없습니다. `notes/` 변경은 앱 동작이 아닙니다.
+
+**참고** (이번 diff 밖)
+- `harness/CONTRACT-2.md` 「문제 기록」의 「재현」 표와 "업무 규칙으로 계산한 회원가와 다른 화면:" 칸이 비어 있습니다. 코드 결함은 아닙니다.
+
+**확인 범위:** 정적 검토(diff, `git grep`, `git show fixed-2:`)만 했습니다. HEAD에 문제 3 수정이 섞여 있어 테스트와 `check.py`는 실행하지 않았습니다. 따라서 15%에서 다섯 화면이 따라가는지(G1)는 코드로 판단한 것이며 실행 결과는 아닙니다. 파일 수정, 커밋, 태그는 하지 않았고 기존 `notes/review-*.md` 파일은 따로 열지 않았습니다. 다만 `git diff baseline-2...fixed-2` 출력에 `notes/review-2.md`의 추가분이 포함되어 있어 그 내용이 노출됐습니다. 완전히 독립된 판단은 아닐 수 있습니다.
